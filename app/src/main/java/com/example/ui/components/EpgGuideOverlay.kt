@@ -39,6 +39,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Refresh
@@ -110,6 +111,7 @@ fun EpgGuideOverlay(
   onSearchQueryChanged: (String) -> Unit,
   onTuneChannel: (Channel) -> Unit,
   onToggleFavorite: (String) -> Unit,
+  onClearRecents: () -> Unit,
   onRefreshGuide: () -> Unit,
   onOpenSettings: () -> Unit,
   onCloseGuide: () -> Unit,
@@ -403,6 +405,28 @@ fun EpgGuideOverlay(
                     modifier = Modifier.testTag("lang_chip_${item.language.lowercase()}"),
                   )
                 }
+              }
+            }
+
+            // Clear Recents quick action row when browsing Recent history
+            if (state.selectedBouquet == BouquetId.Recent && state.recentChannelIds.isNotEmpty()) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+              ) {
+                Text(
+                  text = "Recently watched (${state.recentChannelIds.size})",
+                  style = MaterialTheme.typography.labelMedium,
+                  color = ObsidianTextSecondary,
+                )
+                TvFocusButton(
+                  label = stringResource(R.string.action_clear_recents),
+                  icon = Icons.Filled.DeleteSweep,
+                  compact = true,
+                  onClick = onClearRecents,
+                  modifier = Modifier.testTag("guide_clear_recents_button"),
+                )
               }
             }
 

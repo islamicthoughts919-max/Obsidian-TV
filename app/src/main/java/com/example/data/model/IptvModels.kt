@@ -18,6 +18,8 @@ enum class QualityFilter(val storageKey: String, val label: String) {
 
 enum class AspectRatioMode(val storageKey: String, val label: String) {
   FIT("fit", "Fit"),
+  SAFE("safe", "Safe"),
+  SIXTEEN_NINE("16_9", "16:9"),
   ZOOM("zoom", "Zoom"),
   STRETCH("stretch", "Stretch"),
   FOUR_THREE("4_3", "4:3");

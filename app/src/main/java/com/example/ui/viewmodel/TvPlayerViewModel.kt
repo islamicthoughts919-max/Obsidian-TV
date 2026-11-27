@@ -535,6 +535,16 @@ class TvPlayerViewModel(application: Application) : AndroidViewModel(application
     viewModelScope.launch { prefsStore.toggleFavorite(id) }
   }
 
+  fun clearRecentChannels() {
+    viewModelScope.launch {
+      prefsStore.clearRecentChannels()
+      _uiState.update { current ->
+        recomputeDerivedLists(current.copy(recentChannelIds = emptyList()))
+      }
+      showStatusMessage("Recent history cleared")
+    }
+  }
+
   fun cycleAspectRatio() {
     val nextMode = _uiState.value.aspectRatioMode.next()
     selectAspectRatio(nextMode)

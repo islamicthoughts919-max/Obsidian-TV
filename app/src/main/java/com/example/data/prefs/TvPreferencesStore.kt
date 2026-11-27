@@ -92,6 +92,12 @@ class TvPreferencesStore(private val context: Context) {
     context.tvPreferencesDataStore.edit { prefs -> prefs[Keys.ASPECT_RATIO] = mode.storageKey }
   }
 
+  suspend fun clearRecentChannels() {
+    context.tvPreferencesDataStore.edit { prefs ->
+      prefs[Keys.RECENT_IDS] = ""
+    }
+  }
+
   suspend fun saveStreamProxy(proxySpec: String) {
     context.tvPreferencesDataStore.edit { prefs ->
       prefs[Keys.STREAM_PROXY] = proxySpec.trim()

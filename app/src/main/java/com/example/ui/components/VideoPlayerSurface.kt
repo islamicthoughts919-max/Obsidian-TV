@@ -4,13 +4,17 @@ import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -44,17 +48,43 @@ fun VideoPlayerSurface(
     contentAlignment = Alignment.Center,
   ) {
     val playerModifier =
-      if (aspectRatioMode == AspectRatioMode.FOUR_THREE) {
-        Modifier
-          .fillMaxHeight()
-          .aspectRatio(4f / 3f, matchHeightConstraintsFirst = true)
-      } else {
-        Modifier.fillMaxSize()
+      when (aspectRatioMode) {
+        // Respect camera cutout / notches so bottom/side broadcast overlays stay clean
+        AspectRatioMode.FIT ->
+          Modifier
+            .fillMaxSize()
+            .displayCutoutPadding()
+
+        // Overscan & rounded-corner safe frame (~92% inner viewport) so cricket scorebars
+        // and bottom/top sports tickers are NEVER clipped on TVs or phones
+        AspectRatioMode.SAFE ->
+          Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(horizontal = 28.dp, vertical = 18.dp)
+
+        // Strict locked 16:9 inside safe area (fixes broadcasts with wrong SAR metadata)
+        AspectRatioMode.SIXTEEN_NINE ->
+          Modifier
+            .fillMaxHeight()
+            .safeDrawingPadding()
+            .padding(vertical = 8.dp)
+            .aspectRatio(16f / 9f, matchHeightConstraintsFirst = true)
+
+        AspectRatioMode.FOUR_THREE ->
+          Modifier
+            .fillMaxHeight()
+            .aspectRatio(4f / 3f, matchHeightConstraintsFirst = true)
+
+        AspectRatioMode.ZOOM,
+        AspectRatioMode.STRETCH -> Modifier.fillMaxSize()
       }
 
     val resizeMode =
       when (aspectRatioMode) {
         AspectRatioMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+        AspectRatioMode.SAFE -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+        AspectRatioMode.SIXTEEN_NINE -> AspectRatioFrameLayout.RESIZE_MODE_FILL
         AspectRatioMode.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
         AspectRatioMode.STRETCH -> AspectRatioFrameLayout.RESIZE_MODE_FILL
         AspectRatioMode.FOUR_THREE -> AspectRatioFrameLayout.RESIZE_MODE_FIT

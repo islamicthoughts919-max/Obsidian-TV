@@ -34,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Refresh
@@ -97,6 +98,7 @@ fun SideDrawerOverlay(
   onSaveManifestUrl: (String) -> Unit,
   onResetManifestUrl: () -> Unit,
   onSaveStreamProxy: (String) -> Unit,
+  onClearRecents: () -> Unit,
   onRefreshGuide: () -> Unit,
   onClose: () -> Unit,
   modifier: Modifier = Modifier,
@@ -248,35 +250,29 @@ fun SideDrawerOverlay(
                 }
               }
 
-              // 3. Aspect Ratio Selector (Fit / Zoom / Stretch / 4:3)
+              // 3. Aspect Ratio Selector (Fit / Safe / 16:9 / Zoom / Stretch / 4:3)
               DrawerSectionTitle(stringResource(R.string.section_aspect_ratio))
               Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                  modifier = Modifier.fillMaxWidth(),
-                  horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                  AspectRatioMode.entries.take(2).forEach { mode ->
-                    TvFocusButton(
-                      label = mode.label,
-                      selected = state.aspectRatioMode == mode,
-                      onClick = { onSelectAspectRatio(mode) },
-                      modifier = Modifier.weight(1f).testTag("aspect_option_${mode.storageKey}"),
-                    )
+                AspectRatioMode.entries.chunked(2).forEach { rowModes ->
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                  ) {
+                    rowModes.forEach { mode ->
+                      TvFocusButton(
+                        label = mode.label,
+                        selected = state.aspectRatioMode == mode,
+                        onClick = { onSelectAspectRatio(mode) },
+                        modifier = Modifier.weight(1f).testTag("aspect_option_${mode.storageKey}"),
+                      )
+                    }
                   }
                 }
-                Row(
-                  modifier = Modifier.fillMaxWidth(),
-                  horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                  AspectRatioMode.entries.drop(2).forEach { mode ->
-                    TvFocusButton(
-                      label = mode.label,
-                      selected = state.aspectRatioMode == mode,
-                      onClick = { onSelectAspectRatio(mode) },
-                      modifier = Modifier.weight(1f).testTag("aspect_option_${mode.storageKey}"),
-                    )
-                  }
-                }
+                Text(
+                  text = stringResource(R.string.aspect_sports_hint),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = ObsidianTextMuted,
+                )
               }
             } else {
               // SETTINGS & REMOTE TAB
@@ -419,6 +415,14 @@ fun SideDrawerOverlay(
                     onClick = onRefreshGuide,
                     modifier = Modifier.fillMaxWidth().testTag("settings_refresh_guide_button"),
                   )
+                  if (state.recentChannelIds.isNotEmpty()) {
+                    TvFocusButton(
+                      label = "${stringResource(R.string.action_clear_recents)} (${state.recentChannelIds.size})",
+                      icon = Icons.Filled.DeleteSweep,
+                      onClick = onClearRecents,
+                      modifier = Modifier.fillMaxWidth().testTag("settings_clear_recents_button"),
+                    )
+                  }
                 }
               }
 
