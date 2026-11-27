@@ -1,0 +1,6 @@
+{
+  "name": "Obsidian TV",
+  "description": "Native Android TV IPTV player with direct Stremio manifest loading, HD-first EPG guide, automatic HD to SD failover, Media3 ExoPlayer playback, and full D-Pad remote control.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

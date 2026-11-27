@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Deep Obsidian Gradient Backdrop -->
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#111322"
+                android:endX="320"
+                android:endY="180"
+                android:startColor="#07080F"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle Indigo Ambient Glow Arc -->
+    <path
+        android:fillAlpha="0.22"
+        android:pathData="M0,180 L0,108 Q160,152 320,76 L320,180 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#006366F1"
+                android:endX="320"
+                android:endY="80"
+                android:startColor="#6366F1"
+                android:startX="40"
+                android:startY="180"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- Crisp Frame Accent Border -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10,10h300v160h-300z"
+        android:strokeColor="#23273E"
+        android:strokeWidth="1.5" />
+
+    <!-- Cinema TV Screen Frame Emblem (left-center) -->
+    <path
+        android:fillColor="#0B0D1A"
+        android:pathData="M52,50 L132,50 Q140,50 140,58 L140,114 Q140,122 132,122 L52,122 Q44,122 44,114 L44,58 Q44,50 52,50 Z"
+        android:strokeWidth="4.5">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endColor="#818CF8"
+                android:endX="140"
+                android:endY="50"
+                android:startColor="#6366F1"
+                android:startX="44"
+                android:startY="122"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- TV Stand Bar -->
+    <path
+        android:fillColor="#6366F1"
+        android:pathData="M72,131 L112,131 Q114,131 114,133 L114,134 Q114,136 112,136 L72,136 Q70,136 70,134 L70,133 Q70,131 72,131 Z" />
+
+    <!-- Crisp White Play Triangle inside Screen -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M71,71 L96,86 L71,101 Z" />
+
+    <!-- Broadcast Signal Waves inside Screen -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M104,76 A14,14 0 0,1 104,96"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M113,69 A23,23 0 0,1 113,103"
+        android:strokeColor="#A5B4FC"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2" />
+
+    <!-- Geometric Live Signal Bars & Brand Accents (right) -->
+    <path
+        android:fillColor="#6366F1"
+        android:pathData="M168,66 L186,66 Q190,66 190,70 L190,76 Q190,80 186,80 L168,80 Q164,80 164,76 L164,70 Q164,66 168,66 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M170,71 L176,71 L176,75 L170,75 Z" />
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M200,68 L266,68 Q269,68 269,71 L269,75 Q269,78 266,78 L200,78 Q197,78 197,75 L197,71 Q197,68 200,68 Z" />
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M167,92 L248,92 Q250,92 250,94 L250,98 Q250,100 248,100 L167,100 Q165,100 165,98 L165,94 Q165,92 167,92 Z" />
+    <path
+        android:fillColor="#475569"
+        android:pathData="M167,110 L218,110 Q220,110 220,112 L220,115 Q220,117 218,117 L167,117 Q165,117 165,115 L165,112 Q165,110 167,110 Z" />
+
+    <!-- Live Pulse Dot -->
+    <path
+        android:fillColor="#22C55E"
+        android:pathData="M276,73 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>

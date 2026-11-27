@@ -1,0 +1,92 @@
+<resources>
+    <string name="app_name">Obsidian TV</string>
+
+    <!-- Guide & Navigation -->
+    <string name="guide_title">Channel Guide</string>
+    <string name="bouquet_all_channels">All Channels</string>
+    <string name="bouquet_favorites">Favorites</string>
+    <string name="bouquet_recent">Recent</string>
+    <string name="search_channels_hint">Search channels, genres, or numbers…</string>
+    <string name="filter_quality_hd_first">HD First</string>
+    <string name="filter_quality_hd_only">HD Only</string>
+    <string name="filter_quality_sd_only">SD Only</string>
+    <string name="filter_language_all">All Languages</string>
+    <string name="guide_empty_title">No matching channels</string>
+    <string name="guide_empty_subtitle">Try clearing search or changing quality and language filters.</string>
+
+    <!-- Now Playing Banner & Actions -->
+    <string name="action_prev_channel">Previous</string>
+    <string name="action_next_channel">Next</string>
+    <string name="action_switch_to_sd">Switch to SD</string>
+    <string name="action_switch_to_hd">Switch to HD</string>
+    <string name="action_aspect_ratio">Aspect</string>
+    <string name="action_sources">Sources</string>
+    <string name="action_favorite">Favorite</string>
+    <string name="action_unfavorite">Saved</string>
+    <string name="action_guide">Guide</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_refresh_guide">Refresh Guide</string>
+    <string name="action_save_manifest">Save &amp; Reload</string>
+    <string name="action_reset_default">Reset Default</string>
+    <string name="action_close">Close</string>
+
+    <!-- Status Messages -->
+    <string name="status_loading_guide">Loading Stremio IPTV guide…</string>
+    <string name="status_resolving_stream">Resolving live stream…</string>
+    <string name="status_buffering">Buffering live feed…</string>
+    <string name="status_hd_failover_to_sd">HD unavailable · Switched to SD</string>
+    <string name="status_source_failover">Primary source failed · Trying backup stream</string>
+    <string name="status_stream_error">Unable to play this channel</string>
+    <string name="status_geo_blocked_title">Region-Restricted Stream (HTTP 403)</string>
+    <string name="status_geo_blocked_hint">This JioTV+ feed requires an Indian IP address (cloud preview runs in Singapore). Export the APK to your Android TV/Fire TV in India, or set an Indian VPN / optional HTTP Proxy in Settings.</string>
+    <string name="status_guide_error">Failed to load channel guide</string>
+    <string name="status_live">LIVE</string>
+    <string name="status_press_back_again">Press Back again to exit Obsidian TV</string>
+
+    <!-- Drawer Sections -->
+    <string name="drawer_title_sources">Stream &amp; Display</string>
+    <string name="drawer_title_settings">Settings &amp; Controls</string>
+    <string name="section_stream_sources">Stream Sources</string>
+    <string name="section_sibling_feed">Channel Feed Version</string>
+    <string name="section_aspect_ratio">Aspect Ratio</string>
+    <string name="section_manifest_url">Stremio Manifest URL</string>
+    <string name="hint_manifest_url">https://your-stremio-addon/manifest.json</string>
+    <string name="setup_manifest_title">Connect Your IPTV Manifest</string>
+    <string name="setup_manifest_subtitle">Paste your Stremio IPTV manifest.json URL in Settings to load your channels.</string>
+    <string name="section_stream_proxy">Optional HTTP Proxy (For Non-Indian IP)</string>
+    <string name="hint_stream_proxy">host:port (leave empty for direct playback)</string>
+    <string name="action_save_proxy">Apply Proxy</string>
+    <string name="action_clear_proxy">Direct</string>
+    <string name="section_stream_diagnostics">Playback Diagnostics</string>
+    <string name="section_remote_shortcuts">TV Remote Shortcuts</string>
+    <string name="label_no_sources">No stream sources loaded yet</string>
+    <string name="label_guide_cached">Guide cached · %1$d channels</string>
+
+    <!-- Aspect Ratio Labels -->
+    <string name="aspect_fit">Fit</string>
+    <string name="aspect_zoom">Zoom</string>
+    <string name="aspect_stretch">Stretch</string>
+    <string name="aspect_4_3">4:3</string>
+
+    <!-- Remote Shortcut Hints -->
+    <string name="shortcut_dpad">D-Pad — Navigate &amp; focus panels</string>
+    <string name="shortcut_ok">OK / Enter — Open Guide or tune channel</string>
+    <string name="shortcut_ch">CH +/- or PgUp/PgDn — Instant channel zap</string>
+    <string name="shortcut_digits">0–9 — Direct channel number dial</string>
+    <string name="shortcut_back">Back — Close overlay or exit app</string>
+
+    <!-- Accessibility Descriptions -->
+    <string name="cd_channel_logo">Channel logo</string>
+    <string name="cd_favorite_icon">Toggle favorite channel</string>
+    <string name="cd_search_icon">Search channels</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_close_panel">Close panel</string>
+    <string name="cd_prev_channel">Previous channel</string>
+    <string name="cd_next_channel">Next channel</string>
+    <string name="cd_aspect_ratio">Cycle aspect ratio</string>
+    <string name="cd_sources">Open stream sources</string>
+    <string name="cd_guide">Open channel guide</string>
+    <string name="cd_settings">Open settings</string>
+    <string name="cd_hd_sd_switch">Switch between HD and SD feed</string>
+</resources>
