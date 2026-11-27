@@ -27,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,12 +79,16 @@ fun TvFocusButton(
   contentDescription: String? = label,
   selected: Boolean = false,
   prominent: Boolean = false,
+  compact: Boolean = false,
+  glassStyle: Boolean = false,
   onFocusChangedCallback: (() -> Unit)? = null,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
   val isFocused by interactionSource.collectIsFocusedAsState()
-  if (isFocused && onFocusChangedCallback != null) {
-    onFocusChangedCallback()
+  LaunchedEffect(isFocused) {
+    if (isFocused) {
+      onFocusChangedCallback?.invoke()
+    }
   }
 
   val scale by animateFloatAsState(
@@ -96,8 +101,9 @@ fun TvFocusButton(
     targetValue =
       when {
         isFocused -> ObsidianIndigoFocusBg
-        prominent -> ObsidianIndigo
+        prominent -> if (glassStyle) ObsidianIndigo.copy(alpha = 0.86f) else ObsidianIndigo
         selected -> ObsidianIndigoSurface
+        glassStyle -> Color.White.copy(alpha = 0.09f)
         else -> ObsidianSurfaceElevated
       },
     label = "tv_button_bg",
@@ -107,7 +113,8 @@ fun TvFocusButton(
     targetValue =
       when {
         isFocused -> ObsidianIndigoBright
-        selected || prominent -> ObsidianIndigo
+        selected || prominent -> ObsidianIndigoBright.copy(alpha = 0.85f)
+        glassStyle -> Color.White.copy(alpha = 0.16f)
         else -> ObsidianBorder
       },
     label = "tv_button_border",
@@ -120,24 +127,30 @@ fun TvFocusButton(
       else -> ObsidianTextPrimary
     }
 
+  val horizontalPadding = if (compact) 10.dp else 14.dp
+  val verticalPadding = if (compact) 8.dp else 10.dp
+  val iconSize = if (compact) 16.dp else 18.dp
+  val iconGap = if (compact) 5.dp else 8.dp
+  val shape = RoundedCornerShape(if (compact) 10.dp else 10.dp)
+
   Surface(
     modifier =
       modifier
         .scale(scale)
         .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-        .clip(RoundedCornerShape(10.dp))
+        .clip(shape)
         .clickable(
           interactionSource = interactionSource,
           indication = ripple(color = ObsidianIndigoBright),
           onClick = onClick,
         )
         .focusable(interactionSource = interactionSource),
-    shape = RoundedCornerShape(10.dp),
+    shape = shape,
     color = backgroundColor,
     border = BorderStroke(if (isFocused) 2.dp else 1.dp, borderColor),
   ) {
     Row(
-      modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+      modifier = Modifier.padding(horizontal = horizontalPadding, vertical = verticalPadding),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.Center,
     ) {
@@ -146,19 +159,22 @@ fun TvFocusButton(
           imageVector = icon,
           contentDescription = contentDescription,
           tint = iconTint ?: contentColor,
-          modifier = Modifier.size(18.dp),
+          modifier = Modifier.size(iconSize),
         )
         if (label.isNotEmpty()) {
-          Spacer(modifier = Modifier.width(8.dp))
+          Spacer(modifier = Modifier.width(iconGap))
         }
       }
       if (label.isNotEmpty()) {
         Text(
           text = label,
-          style = MaterialTheme.typography.labelLarge,
+          style =
+            if (compact) MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+            else MaterialTheme.typography.labelLarge,
           color = contentColor,
           maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
+          softWrap = false,
+          overflow = TextOverflow.Clip,
         )
       }
     }

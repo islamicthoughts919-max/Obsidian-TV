@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -34,9 +33,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -54,15 +51,12 @@ import com.example.R
 import com.example.data.model.ChannelQuality
 import com.example.ui.theme.ChannelNumberTextStyle
 import com.example.ui.theme.ObsidianBackground
-import com.example.ui.theme.ObsidianBorder
 import com.example.ui.theme.ObsidianFavoriteGold
 import com.example.ui.theme.ObsidianHdCyan
 import com.example.ui.theme.ObsidianIndigo
 import com.example.ui.theme.ObsidianIndigoBright
 import com.example.ui.theme.ObsidianLiveRed
 import com.example.ui.theme.ObsidianSdViolet
-import com.example.ui.theme.ObsidianSurfaceTranslucent
-import com.example.ui.theme.ObsidianTextMuted
 import com.example.ui.theme.ObsidianTextPrimary
 import com.example.ui.theme.ObsidianTextSecondary
 import com.example.ui.theme.ObsidianWarning
@@ -93,6 +87,7 @@ fun NowPlayingBanner(
   ) {
     val channel = state.currentChannel ?: return@AnimatedVisibility
     val pairedSibling = state.pairedSiblingChannel
+    val trayShape = RoundedCornerShape(20.dp)
 
     Box(
       modifier =
@@ -103,60 +98,103 @@ fun NowPlayingBanner(
               colors =
                 listOf(
                   Color.Transparent,
+                  ObsidianBackground.copy(alpha = 0.42f),
                   ObsidianBackground.copy(alpha = 0.72f),
-                  ObsidianBackground.copy(alpha = 0.94f),
                 )
             )
           )
           .navigationBarsPadding()
-          .padding(horizontal = 28.dp, vertical = 20.dp),
+          .padding(horizontal = 20.dp, vertical = 14.dp),
     ) {
-      Surface(
-        modifier = Modifier.fillMaxWidth().testTag("now_playing_banner"),
-        shape = RoundedCornerShape(18.dp),
-        color = ObsidianSurfaceTranslucent,
-        border = BorderStroke(1.dp, ObsidianBorder),
+      // Frosted Obsidian Glass Tray
+      Box(
+        modifier =
+          Modifier
+            .fillMaxWidth()
+            .clip(trayShape)
+            .background(
+              Brush.verticalGradient(
+                colors =
+                  listOf(
+                    Color(0xAD1A1F38),
+                    Color(0xA6111426),
+                    Color(0xBD090B16),
+                  )
+              )
+            )
+            .border(
+              width = 1.dp,
+              brush =
+                Brush.linearGradient(
+                  colors =
+                    listOf(
+                      Color.White.copy(alpha = 0.28f),
+                      Color.White.copy(alpha = 0.10f),
+                      ObsidianIndigoBright.copy(alpha = 0.34f),
+                    )
+                ),
+              shape = trayShape,
+            )
+            .testTag("now_playing_banner"),
       ) {
+        // Subtle top glass specular highlight hairline
+        Box(
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .height(1.dp)
+              .background(
+                Brush.horizontalGradient(
+                  colors =
+                    listOf(
+                      Color.Transparent,
+                      Color.White.copy(alpha = 0.32f),
+                      Color.Transparent,
+                    )
+                )
+              )
+              .align(Alignment.TopCenter),
+        )
+
         Column(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
-          verticalArrangement = Arrangement.spacedBy(14.dp),
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
+          verticalArrangement = Arrangement.spacedBy(11.dp),
         ) {
           // Top info row: Channel Number + Logo + Name + Metadata + Status pill
           Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            // Tabular Channel Number Badge
             Box(
               modifier =
                 Modifier
                   .clip(RoundedCornerShape(10.dp))
-                  .background(ObsidianIndigo.copy(alpha = 0.18f))
-                  .border(1.dp, ObsidianIndigo.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
-                  .padding(horizontal = 12.dp, vertical = 8.dp),
+                  .background(ObsidianIndigo.copy(alpha = 0.24f))
+                  .border(1.dp, ObsidianIndigoBright.copy(alpha = 0.48f), RoundedCornerShape(10.dp))
+                  .padding(horizontal = 10.dp, vertical = 6.dp),
               contentAlignment = Alignment.Center,
             ) {
               Text(
                 text = channel.channelNumber.toString(),
-                style = ChannelNumberTextStyle.copy(fontSize = 20.sp),
+                style = ChannelNumberTextStyle.copy(fontSize = 18.sp),
                 color = ObsidianIndigoBright,
               )
             }
 
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
             ChannelLogoBadge(
               logoUrl = channel.logoUrl,
               monogram = channel.monogram,
               channelKey = channel.id,
-              size = 52.dp,
+              size = 44.dp,
             )
 
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
             Column(
               modifier = Modifier.weight(1f),
-              verticalArrangement = Arrangement.spacedBy(4.dp),
+              verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
               Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -164,7 +202,7 @@ fun NowPlayingBanner(
               ) {
                 Text(
                   text = channel.name,
-                  style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                  style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                   color = ObsidianTextPrimary,
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
@@ -176,7 +214,6 @@ fun NowPlayingBanner(
                 }
               }
 
-              // Bouquet · Language · HD/SD · Stream Quality
               val streamQualityLabel =
                 state.detectedResolution
                   ?: state.activeStreamSource?.qualityBadge
@@ -192,16 +229,15 @@ fun NowPlayingBanner(
 
               Text(
                 text = metaText,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = ObsidianTextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )
             }
 
-            // Right-side status / failover notice or buffering pill
             if (!state.bannerStatusMessage.isNullOrBlank()) {
-              Spacer(modifier = Modifier.width(12.dp))
+              Spacer(modifier = Modifier.width(10.dp))
               StatusChipPill(
                 text = state.bannerStatusMessage,
                 accentColor = ObsidianWarning,
@@ -210,64 +246,63 @@ fun NowPlayingBanner(
               state.playbackStatus == PlaybackStatus.BUFFERING ||
                 state.playbackStatus == PlaybackStatus.RESOLVING
             ) {
-              Spacer(modifier = Modifier.width(12.dp))
+              Spacer(modifier = Modifier.width(10.dp))
               Row(
                 modifier =
                   Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(ObsidianIndigo.copy(alpha = 0.16f))
-                    .border(1.dp, ObsidianIndigo.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .border(1.dp, ObsidianIndigoBright.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
               ) {
                 CircularProgressIndicator(
-                  modifier = Modifier.size(14.dp),
+                  modifier = Modifier.size(13.dp),
                   strokeWidth = 2.dp,
                   color = ObsidianIndigoBright,
                 )
                 Text(
                   text =
-                    if (state.playbackStatus == PlaybackStatus.RESOLVING) {
-                      stringResource(R.string.status_resolving_stream)
-                    } else {
-                      stringResource(R.string.status_buffering)
-                    },
+                    if (state.playbackStatus == PlaybackStatus.RESOLVING) "Loading"
+                    else "Buffering",
                   style = MaterialTheme.typography.labelMedium,
                   color = ObsidianTextPrimary,
                 )
               }
             } else if (state.playbackStatus == PlaybackStatus.ERROR) {
-              Spacer(modifier = Modifier.width(12.dp))
+              Spacer(modifier = Modifier.width(10.dp))
               StatusChipPill(
-                text = stringResource(R.string.status_stream_error),
+                text = "Offline",
                 accentColor = ObsidianLiveRed,
               )
             }
           }
 
-          // Subtle horizontal divider
+          // Subtle frosted glass separator
           Box(
             modifier =
               Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(ObsidianBorder.copy(alpha = 0.7f)),
+                .background(Color.White.copy(alpha = 0.10f)),
           )
 
-          // Action Row (D-Pad scrollable & focusable)
+          // Compact One-Word Action Row so all options fit cleanly across one line
           Row(
             modifier =
               Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
             TvFocusButton(
               label = stringResource(R.string.action_prev_channel),
               icon = Icons.Filled.SkipPrevious,
               contentDescription = stringResource(R.string.cd_prev_channel),
+              compact = true,
+              glassStyle = true,
               onClick = {
                 onBannerInteraction()
                 onPrevChannel()
@@ -280,6 +315,8 @@ fun NowPlayingBanner(
               label = stringResource(R.string.action_next_channel),
               icon = Icons.Filled.SkipNext,
               contentDescription = stringResource(R.string.cd_next_channel),
+              compact = true,
+              glassStyle = true,
               onClick = {
                 onBannerInteraction()
                 onNextChannel()
@@ -298,6 +335,8 @@ fun NowPlayingBanner(
                 iconTint = if (switchToSd) ObsidianSdViolet else ObsidianHdCyan,
                 contentDescription = stringResource(R.string.cd_hd_sd_switch),
                 selected = true,
+                compact = true,
+                glassStyle = true,
                 onClick = {
                   onBannerInteraction()
                   onSwitchHdSd()
@@ -312,6 +351,8 @@ fun NowPlayingBanner(
                 label = stringResource(R.string.action_retry),
                 icon = Icons.Filled.Refresh,
                 prominent = true,
+                compact = true,
+                glassStyle = true,
                 onClick = {
                   onBannerInteraction()
                   onRetry()
@@ -322,9 +363,11 @@ fun NowPlayingBanner(
             }
 
             TvFocusButton(
-              label = "${stringResource(R.string.action_aspect_ratio)}: ${state.aspectRatioMode.label}",
+              label = state.aspectRatioMode.label,
               icon = Icons.Filled.AspectRatio,
               contentDescription = stringResource(R.string.cd_aspect_ratio),
+              compact = true,
+              glassStyle = true,
               onClick = {
                 onBannerInteraction()
                 onCycleAspectRatio()
@@ -334,14 +377,11 @@ fun NowPlayingBanner(
             )
 
             TvFocusButton(
-              label =
-                if (state.streamSources.size > 1) {
-                  "${stringResource(R.string.action_sources)} (${state.streamSources.size})"
-                } else {
-                  stringResource(R.string.action_sources)
-                },
+              label = stringResource(R.string.action_sources),
               icon = Icons.Filled.Tune,
               contentDescription = stringResource(R.string.cd_sources),
+              compact = true,
+              glassStyle = true,
               onClick = onOpenSources,
               onFocusChangedCallback = onBannerInteraction,
               modifier = Modifier.testTag("banner_sources_button"),
@@ -357,6 +397,8 @@ fun NowPlayingBanner(
               iconTint = if (state.isCurrentChannelFavorite) ObsidianFavoriteGold else null,
               contentDescription = stringResource(R.string.cd_favorite_icon),
               selected = state.isCurrentChannelFavorite,
+              compact = true,
+              glassStyle = true,
               onClick = {
                 onBannerInteraction()
                 onToggleFavorite()
@@ -370,6 +412,8 @@ fun NowPlayingBanner(
               icon = Icons.AutoMirrored.Filled.List,
               contentDescription = stringResource(R.string.cd_guide),
               prominent = true,
+              compact = true,
+              glassStyle = true,
               onClick = onOpenGuide,
               onFocusChangedCallback = onBannerInteraction,
               modifier = Modifier.testTag("banner_guide_button"),
@@ -379,6 +423,8 @@ fun NowPlayingBanner(
               label = stringResource(R.string.action_settings),
               icon = Icons.Filled.Settings,
               contentDescription = stringResource(R.string.cd_settings),
+              compact = true,
+              glassStyle = true,
               onClick = onOpenSettings,
               onFocusChangedCallback = onBannerInteraction,
               modifier = Modifier.testTag("banner_settings_button"),
@@ -399,9 +445,9 @@ private fun StatusChipPill(
     modifier =
       Modifier
         .clip(RoundedCornerShape(10.dp))
-        .background(accentColor.copy(alpha = 0.16f))
+        .background(accentColor.copy(alpha = 0.20f))
         .border(1.dp, accentColor.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
-        .padding(horizontal = 12.dp, vertical = 7.dp),
+        .padding(horizontal = 10.dp, vertical = 6.dp),
   ) {
     Text(
       text = text,

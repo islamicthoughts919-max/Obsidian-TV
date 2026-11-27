@@ -89,7 +89,7 @@ fun TvMainScreen(
           indication = null,
         ) {
           if (state.overlayMode == TvOverlayMode.FULLSCREEN) {
-            viewModel.revealBanner()
+            viewModel.toggleBanner()
           }
         },
   ) {

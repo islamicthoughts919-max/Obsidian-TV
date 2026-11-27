@@ -15,13 +15,13 @@
     <string name="guide_empty_subtitle">Try clearing search or changing quality and language filters.</string>
 
     <!-- Now Playing Banner & Actions -->
-    <string name="action_prev_channel">Previous</string>
+    <string name="action_prev_channel">Prev</string>
     <string name="action_next_channel">Next</string>
-    <string name="action_switch_to_sd">Switch to SD</string>
-    <string name="action_switch_to_hd">Switch to HD</string>
+    <string name="action_switch_to_sd">SD</string>
+    <string name="action_switch_to_hd">HD</string>
     <string name="action_aspect_ratio">Aspect</string>
     <string name="action_sources">Sources</string>
-    <string name="action_favorite">Favorite</string>
+    <string name="action_favorite">Fav</string>
     <string name="action_unfavorite">Saved</string>
     <string name="action_guide">Guide</string>
     <string name="action_settings">Settings</string>

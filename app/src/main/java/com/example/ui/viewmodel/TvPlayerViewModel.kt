@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 class TvPlayerViewModel(application: Application) : AndroidViewModel(application) {
 
   companion object {
-    private const val BANNER_AUTO_HIDE_MS = 4_500L
+    private const val BANNER_AUTO_HIDE_MS = 5_000L
     private const val DIALER_AUTO_TUNE_MS = 1_500L
     private const val STREAM_CONNECT_TIMEOUT_MS = 20_000L
     private const val STATUS_BANNER_CLEAR_MS = 5_000L
@@ -592,8 +592,19 @@ class TvPlayerViewModel(application: Application) : AndroidViewModel(application
     }
   }
 
+  fun toggleBanner() {
+    val state = _uiState.value
+    if (state.overlayMode != TvOverlayMode.FULLSCREEN) return
+    if (state.isBannerVisible) {
+      bannerHideJob?.cancel()
+      _uiState.update { it.copy(isBannerVisible = false) }
+    } else {
+      showBannerWithAutoHide()
+    }
+  }
+
   fun onBannerInteracted() {
-    if (_uiState.value.overlayMode == TvOverlayMode.FULLSCREEN) {
+    if (_uiState.value.overlayMode == TvOverlayMode.FULLSCREEN && _uiState.value.isBannerVisible) {
       showBannerWithAutoHide()
     }
   }
