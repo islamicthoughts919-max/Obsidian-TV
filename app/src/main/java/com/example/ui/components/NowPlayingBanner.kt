@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.CastConnected
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
@@ -79,6 +81,7 @@ fun NowPlayingBanner(
   onOpenSources: () -> Unit,
   onToggleFavorite: () -> Unit,
   onOpenGuide: () -> Unit,
+  onOpenCast: () -> Unit,
   onOpenSettings: () -> Unit,
   onRetry: () -> Unit,
   onBannerInteraction: () -> Unit,
@@ -418,6 +421,19 @@ fun NowPlayingBanner(
               },
               onFocusChangedCallback = onBannerInteraction,
               modifier = Modifier.testTag("banner_favorite_button"),
+            )
+
+            TvFocusButton(
+              label = stringResource(R.string.action_cast),
+              icon = if (state.isCastingToTv) Icons.Filled.CastConnected else Icons.Filled.Cast,
+              iconTint = if (state.isCastingToTv) ObsidianHdCyan else null,
+              contentDescription = stringResource(R.string.cd_cast),
+              selected = state.isCastingToTv,
+              compact = true,
+              glassStyle = true,
+              onClick = onOpenCast,
+              onFocusChangedCallback = onBannerInteraction,
+              modifier = Modifier.testTag("banner_cast_button"),
             )
 
             TvFocusButton(

@@ -318,6 +318,30 @@ fun SideDrawerOverlay(
               }
             } else {
               // SETTINGS & REMOTE TAB
+              if (state.isCastReceiverActive && !state.localReceiverAddress.isNullOrBlank()) {
+                Surface(
+                  shape = RoundedCornerShape(12.dp),
+                  color = ObsidianIndigoSurface,
+                  border = BorderStroke(1.dp, ObsidianHdCyan.copy(alpha = 0.5f)),
+                ) {
+                  Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                  ) {
+                    Text(
+                      text = "Cast from Phone · TV IP",
+                      style = MaterialTheme.typography.labelSmall,
+                      color = ObsidianTextSecondary,
+                    )
+                    Text(
+                      text = state.localReceiverAddress,
+                      style = MaterialTheme.typography.labelMedium,
+                      color = ObsidianHdCyan,
+                    )
+                  }
+                }
+              }
               DrawerSectionTitle(stringResource(R.string.section_manifest_url))
               OutlinedTextField(
                 value = manifestDraft,

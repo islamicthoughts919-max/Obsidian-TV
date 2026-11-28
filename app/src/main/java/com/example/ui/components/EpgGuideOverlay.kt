@@ -37,6 +37,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.CastConnected
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
@@ -120,6 +122,7 @@ fun EpgGuideOverlay(
   onToggleFavorite: (String) -> Unit,
   onClearRecents: () -> Unit,
   onRefreshGuide: () -> Unit,
+  onOpenCast: () -> Unit,
   onOpenSettings: () -> Unit,
   onCloseGuide: () -> Unit,
   modifier: Modifier = Modifier,
@@ -221,14 +224,23 @@ fun EpgGuideOverlay(
                   color = ObsidianIndigoBright,
                 )
               }
-              Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+              Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                TvFocusIconButton(
+                  icon = if (state.isCastingToTv) Icons.Filled.CastConnected else Icons.Filled.Cast,
+                  contentDescription = stringResource(R.string.cd_cast),
+                  onClick = onOpenCast,
+                  tint = if (state.isCastingToTv) ObsidianHdCyan else ObsidianTextSecondary,
+                  size = 38.dp,
+                  iconSize = 18.dp,
+                  modifier = Modifier.testTag("guide_cast_button"),
+                )
                 TvFocusIconButton(
                   icon = Icons.Filled.Refresh,
                   contentDescription = stringResource(R.string.action_refresh_guide),
                   onClick = onRefreshGuide,
                   tint = ObsidianTextSecondary,
-                  size = 40.dp,
-                  iconSize = 19.dp,
+                  size = 38.dp,
+                  iconSize = 18.dp,
                   modifier = Modifier.testTag("guide_refresh_button"),
                 )
                 TvFocusIconButton(
@@ -236,8 +248,8 @@ fun EpgGuideOverlay(
                   contentDescription = stringResource(R.string.cd_settings),
                   onClick = onOpenSettings,
                   tint = ObsidianTextSecondary,
-                  size = 40.dp,
-                  iconSize = 19.dp,
+                  size = 38.dp,
+                  iconSize = 18.dp,
                   modifier = Modifier.testTag("guide_settings_button"),
                 )
               }

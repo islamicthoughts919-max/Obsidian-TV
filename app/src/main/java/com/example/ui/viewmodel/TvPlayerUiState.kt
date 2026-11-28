@@ -1,5 +1,7 @@
 package com.example.ui.viewmodel
 
+import com.example.cast.CastDevice
+import com.example.cast.CastRemoteStatus
 import com.example.data.model.AspectRatioMode
 import com.example.data.model.BouquetId
 import com.example.data.model.BouquetItem
@@ -29,6 +31,7 @@ enum class TvOverlayMode {
   GUIDE,
   SOURCES_DRAWER,
   SETTINGS_DRAWER,
+  CAST_DRAWER,
 }
 
 data class TvPlayerUiState(
@@ -63,10 +66,22 @@ data class TvPlayerUiState(
   val dialedDigits: String = "",
   val dialedPreviewChannel: Channel? = null,
   val exitConfirmPromptVisible: Boolean = false,
+  // LAN Cast Bridge (Mobile <-> TV)
+  val isTvDevice: Boolean = false,
+  val isCastReceiverActive: Boolean = false,
+  val localReceiverAddress: String? = null,
+  val isScanningCastDevices: Boolean = false,
+  val discoveredCastDevices: List<CastDevice> = emptyList(),
+  val connectedCastDevice: CastDevice? = null,
+  val castRemoteStatus: CastRemoteStatus? = null,
+  val castConnectionError: String? = null,
 ) {
   val activeStreamSource: StreamSource?
     get() = streamSources.getOrNull(activeStreamIndex)
 
   val isCurrentChannelFavorite: Boolean
     get() = currentChannel?.id?.let { favoriteChannelIds.contains(it) } == true
+
+  val isCastingToTv: Boolean
+    get() = connectedCastDevice != null
 }

@@ -47,6 +47,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import com.example.R
 import com.example.data.model.ChannelQuality
+import com.example.ui.components.CastDrawerOverlay
+import com.example.ui.components.CastRemoteControlOverlay
 import com.example.ui.components.ChannelDialerBadge
 import com.example.ui.components.EpgGuideOverlay
 import com.example.ui.components.NowPlayingBanner
@@ -193,10 +195,26 @@ fun TvMainScreen(
       )
     }
 
+    // 3b. Mobile Cast Bridge Controller (shown while casting directly to TV)
+    if (state.isCastingToTv && state.overlayMode == TvOverlayMode.FULLSCREEN) {
+      CastRemoteControlOverlay(
+        state = state,
+        onSendCommand = viewModel::sendCastCommand,
+        onOpenGuide = viewModel::openGuide,
+        onOpenCastDrawer = viewModel::openCastDrawer,
+        onSyncManifest = viewModel::syncManifestToConnectedTv,
+        onDisconnect = viewModel::disconnectCastDevice,
+        modifier = Modifier.fillMaxSize(),
+      )
+    }
+
     // 4. Auto-Hiding Now-Playing Banner (Bottom HUD)
     NowPlayingBanner(
       state = state,
-      visible = state.overlayMode == TvOverlayMode.FULLSCREEN && state.isBannerVisible,
+      visible =
+        !state.isCastingToTv &&
+          state.overlayMode == TvOverlayMode.FULLSCREEN &&
+          state.isBannerVisible,
       onPrevChannel = { viewModel.zapChannel(-1) },
       onNextChannel = { viewModel.zapChannel(1) },
       onSwitchHdSd = viewModel::switchToPairedSibling,
@@ -204,6 +222,7 @@ fun TvMainScreen(
       onOpenSources = viewModel::openSourcesDrawer,
       onToggleFavorite = { viewModel.toggleFavorite() },
       onOpenGuide = viewModel::openGuide,
+      onOpenCast = viewModel::openCastDrawer,
       onOpenSettings = viewModel::openSettingsDrawer,
       onRetry = viewModel::retryCurrentChannel,
       onBannerInteraction = viewModel::onBannerInteracted,
@@ -222,6 +241,7 @@ fun TvMainScreen(
       onToggleFavorite = { id -> viewModel.toggleFavorite(id) },
       onClearRecents = viewModel::clearRecentChannels,
       onRefreshGuide = viewModel::refreshGuide,
+      onOpenCast = viewModel::openCastDrawer,
       onOpenSettings = viewModel::openSettingsDrawer,
       onCloseGuide = viewModel::closeOverlays,
       modifier = Modifier.align(Alignment.CenterStart),
@@ -242,6 +262,20 @@ fun TvMainScreen(
       onSaveStreamProxy = viewModel::saveStreamProxy,
       onClearRecents = viewModel::clearRecentChannels,
       onRefreshGuide = viewModel::refreshGuide,
+      onClose = viewModel::closeOverlays,
+      modifier = Modifier.align(Alignment.CenterEnd),
+    )
+
+    // 6b. Right-Aligned LAN Cast Bridge Drawer
+    CastDrawerOverlay(
+      state = state,
+      onRescanDevices = viewModel::rescanCastDevices,
+      onConnectDevice = viewModel::connectToCastDevice,
+      onConnectManualAddress = viewModel::connectToCastAddress,
+      onCastCurrentChannel = viewModel::castCurrentChannelToConnectedTv,
+      onSyncManifestToTv = viewModel::syncManifestToConnectedTv,
+      onDisconnectCast = viewModel::disconnectCastDevice,
+      onToggleReceiver = viewModel::toggleCastReceiver,
       onClose = viewModel::closeOverlays,
       modifier = Modifier.align(Alignment.CenterEnd),
     )

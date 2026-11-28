@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
       val state = tvViewModel.uiState.value
       val hasChannels = state.allChannels.isNotEmpty()
       val hasInteractiveFullscreenCard =
-        !hasChannels || state.playbackStatus == PlaybackStatus.ERROR
+        !hasChannels || state.playbackStatus == PlaybackStatus.ERROR || state.isCastingToTv
 
       if (state.overlayMode == TvOverlayMode.FULLSCREEN) {
         // 1. Numeric keys 0-9 (direct channel number dialer when guide has channels)

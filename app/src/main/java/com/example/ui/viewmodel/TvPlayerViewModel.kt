@@ -3,6 +3,12 @@ package com.example.ui.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.cast.CastCommand
+import com.example.cast.CastDevice
+import com.example.cast.CastPlayRequest
+import com.example.cast.CastReceiverCallbacks
+import com.example.cast.CastRemoteStatus
+import com.example.cast.ObsidianCastManager
 import com.example.data.model.AspectRatioMode
 import com.example.data.model.BouquetId
 import com.example.data.model.BouquetItem
@@ -24,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class TvPlayerViewModel(application: Application) : AndroidViewModel(application) {
@@ -52,9 +59,54 @@ class TvPlayerViewModel(application: Application) : AndroidViewModel(application
   private var dialerJob: Job? = null
   private var connectTimeoutJob: Job? = null
   private var exitPromptJob: Job? = null
+  private var castStatusPollJob: Job? = null
 
   private var hasAttemptedSdFailoverForCurrentTune: Boolean = false
   private var currentTuneToken: Long = 0L
+
+  private val castManager: ObsidianCastManager =
+    ObsidianCastManager(
+      context = application.applicationContext,
+      callbacks =
+        object : CastReceiverCallbacks {
+          override fun getCurrentStatus(): CastRemoteStatus {
+            val s = _uiState.value
+            val sibling = s.pairedSiblingChannel
+            return CastRemoteStatus(
+              deviceName = castManager.localDeviceName,
+              isTv = castManager.isTvDevice,
+              channelId = s.currentChannel?.id,
+              channelNumber = s.currentChannel?.channelNumber,
+              channelName = s.currentChannel?.name,
+              qualityLabel = s.currentChannel?.quality?.label,
+              resolution = s.detectedResolution ?: s.activeStreamSource?.qualityBadge,
+              playbackStatus = s.playbackStatus.name,
+              aspectRatioKey = s.aspectRatioMode.storageKey,
+              hasPairedSibling = sibling != null,
+              pairedSiblingIsSd = sibling?.quality == ChannelQuality.SD,
+              hasManifest = s.manifestUrl.isNotBlank(),
+            )
+          }
+
+          override fun onIncomingCastPlay(request: CastPlayRequest) {
+            viewModelScope.launch { handleIncomingCastPlay(request) }
+          }
+
+          override fun onIncomingCommand(command: CastCommand) {
+            viewModelScope.launch { handleIncomingCastCommand(command) }
+          }
+
+          override fun onIncomingSyncConfig(
+            senderName: String,
+            manifestUrl: String,
+            streamProxy: String?,
+          ) {
+            viewModelScope.launch {
+              handleIncomingSyncConfig(senderName, manifestUrl, streamProxy)
+            }
+          }
+        },
+    )
 
   val playerController: LiveTvPlayerController =
     LiveTvPlayerController(
@@ -126,6 +178,33 @@ class TvPlayerViewModel(application: Application) : AndroidViewModel(application
             recomputeDerivedLists(updated)
           }
         }
+      }
+
+      // Observe Cast Receiver & Discovery flows
+      _uiState.update { it.copy(isTvDevice = castManager.isTvDevice) }
+      launch {
+        castManager.isReceiverRunning.collect { running ->
+          _uiState.update { it.copy(isCastReceiverActive = running) }
+        }
+      }
+      launch {
+        castManager.localReceiverAddress.collect { addr ->
+          _uiState.update { it.copy(localReceiverAddress = addr) }
+        }
+      }
+      launch {
+        castManager.isScanning.collect { scanning ->
+          _uiState.update { it.copy(isScanningCastDevices = scanning) }
+        }
+      }
+      launch {
+        castManager.discoveredDevices.collect { devices ->
+          _uiState.update { it.copy(discoveredCastDevices = devices) }
+        }
+      }
+      // Auto-enable LAN Cast Receiver on Android TV so mobile finds it immediately
+      if (castManager.isTvDevice) {
+        castManager.startReceiver()
       }
 
       loadGuideInternal(
@@ -260,6 +339,24 @@ class TvPlayerViewModel(application: Application) : AndroidViewModel(application
     val token = ++currentTuneToken
     if (!isAutomaticSdFailover) {
       hasAttemptedSdFailoverForCurrentTune = false
+    }
+
+    // If phone is currently casting to a TV, hand off channel directly to TV instead of playing locally
+    val activeCastTarget = _uiState.value.connectedCastDevice
+    if (activeCastTarget != null && !isAutomaticSdFailover) {
+      val pairedSibling = channel.pairedChannelId?.let { channelById[it] }
+      _uiState.update { state ->
+        state.copy(
+          currentChannel = channel,
+          pairedSiblingChannel = pairedSibling,
+          overlayMode = if (closeOverlays) TvOverlayMode.FULLSCREEN else state.overlayMode,
+        )
+      }
+      viewModelScope.launch {
+        prefsStore.saveLastAndRecentChannel(channel.id)
+        castChannelToDevice(activeCastTarget, channel)
+      }
+      return
     }
 
     val pairedSibling = channel.pairedChannelId?.let { channelById[it] }
@@ -591,9 +688,339 @@ class TvPlayerViewModel(application: Application) : AndroidViewModel(application
     }
   }
 
-  fun closeOverlays() {
-    _uiState.update { it.copy(overlayMode = TvOverlayMode.FULLSCREEN) }
+  fun openCastDrawer() {
+    bannerHideJob?.cancel()
+    castManager.refreshLocalReceiverAddress()
+    castManager.startDiscovery()
+    _uiState.update {
+      it.copy(
+        overlayMode = TvOverlayMode.CAST_DRAWER,
+        isBannerVisible = false,
+        exitConfirmPromptVisible = false,
+        castConnectionError = null,
+      )
+    }
+  }
+
+  fun rescanCastDevices() {
+    castManager.refreshLocalReceiverAddress()
+    castManager.startDiscovery()
+  }
+
+  fun toggleCastReceiver(enable: Boolean) {
+    if (enable) {
+      val started = castManager.startReceiver()
+      if (!started) {
+        _uiState.update { it.copy(castConnectionError = "Unable to start local TV receiver.") }
+      }
+    } else {
+      castManager.stopReceiver()
+    }
+  }
+
+  fun connectToCastDevice(device: CastDevice) {
+    viewModelScope.launch {
+      _uiState.update { it.copy(castConnectionError = null) }
+      // Pause phone's local video so only the TV plays the live stream
+      playerController.pause()
+      castManager.stopDiscovery()
+      _uiState.update {
+        it.copy(
+          connectedCastDevice = device,
+          overlayMode = TvOverlayMode.FULLSCREEN,
+          isBannerVisible = false,
+        )
+      }
+      startCastStatusPolling(device)
+
+      val current = _uiState.value.currentChannel
+      if (current != null) {
+        castChannelToDevice(device, current)
+      } else {
+        refreshCastStatusOnce(device)
+      }
+    }
+  }
+
+  fun connectToCastAddress(rawAddress: String) {
+    viewModelScope.launch {
+      _uiState.update { it.copy(castConnectionError = null) }
+      val result = castManager.probeAddress(rawAddress)
+      result
+        .onSuccess { device -> connectToCastDevice(device) }
+        .onFailure { err ->
+          _uiState.update {
+            it.copy(
+              castConnectionError =
+                err.message ?: "Could not reach Obsidian TV at that IP on this Wi-Fi.",
+            )
+          }
+        }
+    }
+  }
+
+  fun castCurrentChannelToConnectedTv() {
+    val device = _uiState.value.connectedCastDevice ?: return
+    val channel = _uiState.value.currentChannel ?: return
+    viewModelScope.launch { castChannelToDevice(device, channel) }
+  }
+
+  fun syncManifestToConnectedTv() {
+    val device = _uiState.value.connectedCastDevice ?: return
+    val manifest = _uiState.value.manifestUrl
+    if (manifest.isBlank()) return
+    val proxy = _uiState.value.streamProxy.ifBlank { null }
+    viewModelScope.launch {
+      castManager
+        .sendSyncConfig(device, manifest, proxy)
+        .onSuccess {
+          showStatusMessage("Synced guide URL to ${device.name}")
+          delay(600)
+          refreshCastStatusOnce(device)
+        }
+        .onFailure { err ->
+          _uiState.update {
+            it.copy(castConnectionError = err.message ?: "Failed to sync URL to TV.")
+          }
+        }
+    }
+  }
+
+  fun sendCastCommand(command: CastCommand) {
+    val device = _uiState.value.connectedCastDevice ?: return
+    viewModelScope.launch {
+      castManager
+        .sendCommand(device, command)
+        .onSuccess {
+          delay(350)
+          refreshCastStatusOnce(device)
+        }
+        .onFailure { err ->
+          _uiState.update {
+            it.copy(castConnectionError = err.message ?: "Lost connection to ${device.name}.")
+          }
+        }
+    }
+  }
+
+  fun disconnectCastDevice() {
+    castStatusPollJob?.cancel()
+    castStatusPollJob = null
+    _uiState.update {
+      it.copy(
+        connectedCastDevice = null,
+        castRemoteStatus = null,
+        castConnectionError = null,
+      )
+    }
+    val current = _uiState.value.currentChannel
+    if (current != null) {
+      tuneChannel(current, closeOverlays = true)
+    }
+  }
+
+  private suspend fun castChannelToDevice(device: CastDevice, channel: Channel) {
+    val state = _uiState.value
+    val resolvedSources =
+      if (state.currentChannel?.id == channel.id && state.streamSources.isNotEmpty()) {
+        state.streamSources
+      } else if (state.manifestUrl.isNotBlank()) {
+        repository
+          .resolveStreams(
+            manifestUrl = state.manifestUrl,
+            origType = channel.origType,
+            channelId = channel.id,
+          )
+          .getOrDefault(emptyList())
+      } else {
+        emptyList()
+      }
+
+    val payload =
+      CastPlayRequest(
+        senderName = castManager.localDeviceName,
+        channelId = channel.id,
+        channelNumber = channel.channelNumber,
+        channelName = channel.name,
+        origType = channel.origType,
+        logoUrl = channel.logoUrl,
+        bouquet = channel.primaryBouquet,
+        language = channel.language,
+        quality = channel.quality,
+        streamSources = resolvedSources,
+        manifestUrl = state.manifestUrl.ifBlank { null },
+        streamProxy = state.streamProxy.ifBlank { null },
+      )
+
+    castManager
+      .sendCastChannel(device, payload)
+      .onSuccess {
+        showStatusMessage("Casting ${channel.name} to ${device.name}")
+        delay(350)
+        refreshCastStatusOnce(device)
+      }
+      .onFailure { err ->
+        _uiState.update {
+          it.copy(castConnectionError = err.message ?: "Failed to cast to ${device.name}.")
+        }
+      }
+  }
+
+  private fun startCastStatusPolling(device: CastDevice) {
+    castStatusPollJob?.cancel()
+    castStatusPollJob =
+      viewModelScope.launch {
+        while (isActive && _uiState.value.connectedCastDevice?.id == device.id) {
+          refreshCastStatusOnce(device)
+          delay(2_000)
+        }
+      }
+  }
+
+  private suspend fun refreshCastStatusOnce(device: CastDevice) {
+    castManager.fetchStatus(device).onSuccess { status ->
+      _uiState.update { it.copy(castRemoteStatus = status, castConnectionError = null) }
+    }
+  }
+
+  private fun handleIncomingCastPlay(request: CastPlayRequest) {
+    val state = _uiState.value
+    // Apply proxy from sender if TV doesn't have one set
+    if (state.streamProxy.isBlank() && !request.streamProxy.isNullOrBlank()) {
+      playerController.configureProxy(request.streamProxy)
+      viewModelScope.launch { prefsStore.saveStreamProxy(request.streamProxy) }
+    }
+
+    // 1. Prefer tuning natively from TV's own loaded guide (gives full HD/SD & backup failover)
+    val matchedChannel =
+      channelById[request.channelId]
+        ?: request.channelNumber.takeIf { it > 0 }?.let { channelByNumber[it] }
+        ?: state.allChannels.firstOrNull {
+          it.name.equals(request.channelName, ignoreCase = true)
+        }
+
+    if (matchedChannel != null) {
+      tuneChannel(
+        channel = matchedChannel,
+        closeOverlays = true,
+        bannerNotice = "Cast from ${request.senderName} · ${matchedChannel.name}",
+      )
+      return
+    }
+
+    // 2. Direct stream handoff: play the handed-off stream sources directly on TV ExoPlayer!
+    if (request.streamSources.isNotEmpty()) {
+      tuneDirectCastStream(request)
+    }
+
+    // 3. If TV has no manifest configured yet, quietly save & load sender's guide in background
+    if (state.manifestUrl.isBlank() && !request.manifestUrl.isNullOrBlank()) {
+      viewModelScope.launch {
+        prefsStore.saveManifestUrl(request.manifestUrl)
+        _uiState.update { it.copy(manifestUrl = request.manifestUrl) }
+        val result = repository.loadGuide(manifestUrl = request.manifestUrl, forceRefresh = true)
+        result.onSuccess { guide ->
+          rawBouquetNames = guide.bouquetNames
+          channelById = guide.channels.associateBy { it.id }
+          channelByNumber = guide.channels.associateBy { it.channelNumber }
+          _uiState.update { current ->
+            val next =
+              current.copy(
+                guideLoadState = GuideLoadState.Loaded(guide.addonName, guide.loadedAtMillis),
+                allChannels = guide.channels,
+                manifestUrl = guide.manifestUrl,
+              )
+            recomputeDerivedLists(next)
+          }
+          // If no stream sources were included in the cast request, tune now that guide loaded!
+          if (request.streamSources.isEmpty()) {
+            val loadedMatch =
+              channelById[request.channelId]
+                ?: request.channelNumber.takeIf { it > 0 }?.let { channelByNumber[it] }
+            if (loadedMatch != null) {
+              tuneChannel(
+                channel = loadedMatch,
+                closeOverlays = true,
+                bannerNotice = "Cast from ${request.senderName} · ${loadedMatch.name}",
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+
+  private fun tuneDirectCastStream(request: CastPlayRequest) {
+    tuneJob?.cancel()
+    connectTimeoutJob?.cancel()
+    val token = ++currentTuneToken
+    hasAttemptedSdFailoverForCurrentTune = false
+
+    val directChannel =
+      Channel(
+        id = request.channelId,
+        origType = request.origType,
+        channelNumber = request.channelNumber.takeIf { it > 0 } ?: 100,
+        name = request.channelName,
+        logoUrl = request.logoUrl,
+        bouquets = listOf(request.bouquet),
+        language = request.language,
+        quality = request.quality,
+        normalizedName = request.channelName.lowercase(),
+        pairedChannelId = null,
+        isDummyTest = false,
+      )
+
+    _uiState.update { state ->
+      state.copy(
+        currentChannel = directChannel,
+        pairedSiblingChannel = null,
+        streamSources = request.streamSources,
+        activeStreamIndex = 0,
+        detectedResolution = null,
+        playbackStatus = PlaybackStatus.BUFFERING,
+        playbackErrorMessage = null,
+        isGeoBlockedError = false,
+        overlayMode = TvOverlayMode.FULLSCREEN,
+      )
+    }
+
+    showStatusMessage("Cast from ${request.senderName} · ${request.channelName}")
     showBannerWithAutoHide()
+    startPlaybackAtIndex(request.streamSources, 0, token)
+  }
+
+  private fun handleIncomingCastCommand(command: CastCommand) {
+    when (command) {
+      CastCommand.ZAP_NEXT -> zapChannel(1)
+      CastCommand.ZAP_PREV -> zapChannel(-1)
+      CastCommand.SWITCH_HD_SD -> switchToPairedSibling()
+      CastCommand.CYCLE_ASPECT -> cycleAspectRatio()
+      CastCommand.RETRY -> retryCurrentChannel()
+    }
+  }
+
+  private fun handleIncomingSyncConfig(
+    senderName: String,
+    manifestUrl: String,
+    streamProxy: String?,
+  ) {
+    if (!streamProxy.isNullOrBlank()) {
+      playerController.configureProxy(streamProxy)
+      viewModelScope.launch { prefsStore.saveStreamProxy(streamProxy) }
+    }
+    showStatusMessage("Synced IPTV guide from $senderName")
+    saveManifestUrlAndReload(manifestUrl)
+  }
+
+  fun closeOverlays() {
+    if (_uiState.value.overlayMode == TvOverlayMode.CAST_DRAWER) {
+      castManager.stopDiscovery()
+    }
+    _uiState.update { it.copy(overlayMode = TvOverlayMode.FULLSCREEN) }
+    if (_uiState.value.connectedCastDevice == null) {
+      showBannerWithAutoHide()
+    }
   }
 
   fun revealBanner() {
@@ -667,7 +1094,9 @@ class TvPlayerViewModel(application: Application) : AndroidViewModel(application
   }
 
   fun resumePlayback() {
-    playerController.resume()
+    if (_uiState.value.connectedCastDevice == null) {
+      playerController.resume()
+    }
   }
 
   private fun showBannerWithAutoHide(keepOpen: Boolean = false) {
@@ -839,6 +1268,8 @@ class TvPlayerViewModel(application: Application) : AndroidViewModel(application
     dialerJob?.cancel()
     connectTimeoutJob?.cancel()
     exitPromptJob?.cancel()
+    castStatusPollJob?.cancel()
+    castManager.shutdown()
     playerController.release()
   }
 }
