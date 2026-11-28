@@ -7,7 +7,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -143,8 +142,7 @@ fun TvFocusButton(
           interactionSource = interactionSource,
           indication = ripple(color = ObsidianIndigoBright),
           onClick = onClick,
-        )
-        .focusable(interactionSource = interactionSource),
+        ),
     shape = shape,
     color = backgroundColor,
     border = BorderStroke(if (isFocused) 2.dp else 1.dp, borderColor),
@@ -227,8 +225,7 @@ fun TvFocusChip(
           interactionSource = interactionSource,
           indication = ripple(color = ObsidianIndigoBright),
           onClick = onClick,
-        )
-        .focusable(interactionSource = interactionSource),
+        ),
     shape = RoundedCornerShape(20.dp),
     color = bgColor,
     border = BorderStroke(if (isFocused) 2.dp else 1.dp, borderColor),
@@ -255,6 +252,70 @@ fun TvFocusChip(
             else ObsidianTextMuted,
         )
       }
+    }
+  }
+}
+
+@Composable
+fun TvFocusIconButton(
+  icon: ImageVector,
+  contentDescription: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  tint: Color = ObsidianTextPrimary,
+  size: Dp = 44.dp,
+  iconSize: Dp = 20.dp,
+  filledBackground: Boolean = false,
+) {
+  val interactionSource = remember { MutableInteractionSource() }
+  val isFocused by interactionSource.collectIsFocusedAsState()
+  val scale by animateFloatAsState(
+    targetValue = if (isFocused) 1.08f else 1f,
+    animationSpec = spring(stiffness = 500f, dampingRatio = 0.8f),
+    label = "tv_icon_btn_scale",
+  )
+  val bgColor by animateColorAsState(
+    targetValue =
+      when {
+        isFocused -> ObsidianIndigoFocusBg
+        filledBackground -> ObsidianSurfaceElevated
+        else -> Color.Transparent
+      },
+    label = "tv_icon_btn_bg",
+  )
+  val borderColor by animateColorAsState(
+    targetValue =
+      when {
+        isFocused -> ObsidianIndigoBright
+        filledBackground -> ObsidianBorder
+        else -> Color.Transparent
+      },
+    label = "tv_icon_btn_border",
+  )
+  val shape = RoundedCornerShape(10.dp)
+
+  Surface(
+    modifier =
+      modifier
+        .scale(scale)
+        .size(size)
+        .clip(shape)
+        .clickable(
+          interactionSource = interactionSource,
+          indication = ripple(color = ObsidianIndigoBright),
+          onClick = onClick,
+        ),
+    shape = shape,
+    color = bgColor,
+    border = BorderStroke(if (isFocused) 2.dp else 1.dp, borderColor),
+  ) {
+    Box(contentAlignment = Alignment.Center) {
+      Icon(
+        imageVector = icon,
+        contentDescription = contentDescription,
+        tint = if (isFocused) ObsidianTextPrimary else tint,
+        modifier = Modifier.size(iconSize),
+      )
     }
   }
 }

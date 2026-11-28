@@ -6,8 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,16 +30,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import com.example.R
 import com.example.data.model.ChannelQuality
 import com.example.ui.components.ChannelDialerBadge
@@ -84,12 +88,11 @@ fun TvMainScreen(
       Modifier
         .fillMaxSize()
         .background(ObsidianBackground)
-        .clickable(
-          interactionSource = remember { MutableInteractionSource() },
-          indication = null,
-        ) {
-          if (state.overlayMode == TvOverlayMode.FULLSCREEN) {
-            viewModel.toggleBanner()
+        .pointerInput(state.overlayMode) {
+          detectTapGestures {
+            if (state.overlayMode == TvOverlayMode.FULLSCREEN) {
+              viewModel.toggleBanner()
+            }
           }
         },
   ) {
@@ -330,6 +333,12 @@ private fun CenterErrorCard(
   onSecondaryClick: () -> Unit,
   secondaryTint: androidx.compose.ui.graphics.Color? = null,
 ) {
+  val primaryFocusRequester = remember { FocusRequester() }
+  LaunchedEffect(title) {
+    delay(120)
+    runCatching { primaryFocusRequester.requestFocus() }
+  }
+
   Box(
     modifier = Modifier.fillMaxSize().padding(bottom = 120.dp),
     contentAlignment = Alignment.Center,
@@ -370,7 +379,10 @@ private fun CenterErrorCard(
             icon = Icons.Filled.Refresh,
             prominent = true,
             onClick = onPrimaryClick,
-            modifier = Modifier.testTag("error_primary_button"),
+            modifier =
+              Modifier
+                .focusRequester(primaryFocusRequester)
+                .testTag("error_primary_button"),
           )
           TvFocusButton(
             label = secondaryLabel,

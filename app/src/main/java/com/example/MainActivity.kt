@@ -12,12 +12,14 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.ui.screens.TvMainScreen
 import com.example.ui.theme.ObsidianTvTheme
+import com.example.ui.viewmodel.PlaybackStatus
 import com.example.ui.viewmodel.TvOverlayMode
 import com.example.ui.viewmodel.TvPlayerViewModel
 
 class MainActivity : ComponentActivity() {
 
   private val tvViewModel: TvPlayerViewModel by viewModels()
+  private val swallowedKeyCodes = HashSet<Int>()
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -56,56 +58,71 @@ class MainActivity : ComponentActivity() {
    * Complete Android TV / Google TV / Fire TV remote key interception:
    * - CHANNEL_UP / CHANNEL_DOWN & PAGE_UP / PAGE_DOWN: Instant next/prev channel zap in fullscreen
    * - KEYCODE_0 .. KEYCODE_9: Direct channel number dialer (1.5s auto-tune)
-   * - DPAD_CENTER / ENTER: Opens EPG Guide when watching fullscreen without banner focus
-   * - DPAD_UP / DOWN / LEFT / RIGHT: Reveals Now-Playing banner when hidden in fullscreen
+   * - DPAD_CENTER / ENTER: Opens EPG Guide when watching fullscreen with tray hidden
+   * - DPAD_UP / DOWN / LEFT / RIGHT: Reveals frosted tray when hidden in fullscreen
    * - GUIDE / MENU / INFO: Quick jump to EPG Guide, Settings, or Banner
+   *
+   * Also swallows matching ACTION_UP for intercepted keys so releasing OK/D-Pad never fires a
+   * phantom click inside a newly opened overlay, and never intercepts D-Pad when a fullscreen
+   * error/setup card is waiting for button focus.
    */
   override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+    val keyCode = event.keyCode
+
+    if (event.action == KeyEvent.ACTION_UP && swallowedKeyCodes.remove(keyCode)) {
+      return true
+    }
+
     if (event.action == KeyEvent.ACTION_DOWN) {
       val state = tvViewModel.uiState.value
-      val keyCode = event.keyCode
+      val hasInteractiveFullscreenCard =
+        state.allChannels.isEmpty() || state.playbackStatus == PlaybackStatus.ERROR
 
-      // 1. Numeric keys 0-9 (only when not typing inside a search or manifest URL text field)
-      if (keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 &&
-          state.overlayMode == TvOverlayMode.FULLSCREEN
-      ) {
-        tvViewModel.onDigitPressed(keyCode - KeyEvent.KEYCODE_0)
-        return true
-      }
-
-      // 2. Instant Channel Zapping (CH+/- and Page Up/Down) while watching fullscreen
       if (state.overlayMode == TvOverlayMode.FULLSCREEN) {
+        // 1. Numeric keys 0-9 (direct channel number dialer when guide has channels)
+        if (keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 && state.allChannels.isNotEmpty()) {
+          tvViewModel.onDigitPressed(keyCode - KeyEvent.KEYCODE_0)
+          swallowedKeyCodes.add(keyCode)
+          return true
+        }
+
+        // 2. Hardware TV remote shortcuts
         when (keyCode) {
           KeyEvent.KEYCODE_CHANNEL_UP,
           KeyEvent.KEYCODE_PAGE_UP -> {
             tvViewModel.zapChannel(1)
+            swallowedKeyCodes.add(keyCode)
             return true
           }
           KeyEvent.KEYCODE_CHANNEL_DOWN,
           KeyEvent.KEYCODE_PAGE_DOWN -> {
             tvViewModel.zapChannel(-1)
+            swallowedKeyCodes.add(keyCode)
             return true
           }
           KeyEvent.KEYCODE_GUIDE,
           KeyEvent.KEYCODE_TV_DATA_SERVICE -> {
             tvViewModel.openGuide()
+            swallowedKeyCodes.add(keyCode)
             return true
           }
           KeyEvent.KEYCODE_MENU,
           KeyEvent.KEYCODE_SETTINGS -> {
             tvViewModel.openSettingsDrawer()
+            swallowedKeyCodes.add(keyCode)
             return true
           }
           KeyEvent.KEYCODE_INFO -> {
             tvViewModel.revealBanner()
+            swallowedKeyCodes.add(keyCode)
             return true
           }
           KeyEvent.KEYCODE_DPAD_CENTER,
           KeyEvent.KEYCODE_ENTER,
           KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-            // If banner is hidden, OK/Enter immediately opens the EPG channel guide
-            if (!state.isBannerVisible) {
+            if (!state.isBannerVisible && !hasInteractiveFullscreenCard) {
               tvViewModel.openGuide()
+              swallowedKeyCodes.add(keyCode)
               return true
             }
           }
@@ -113,10 +130,11 @@ class MainActivity : ComponentActivity() {
           KeyEvent.KEYCODE_DPAD_DOWN,
           KeyEvent.KEYCODE_DPAD_LEFT,
           KeyEvent.KEYCODE_DPAD_RIGHT -> {
-            if (!state.isBannerVisible) {
+            if (!state.isBannerVisible && !hasInteractiveFullscreenCard) {
               tvViewModel.revealBanner()
+              swallowedKeyCodes.add(keyCode)
               return true
-            } else {
+            } else if (state.isBannerVisible) {
               tvViewModel.onBannerInteracted()
             }
           }

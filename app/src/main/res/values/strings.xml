@@ -30,8 +30,10 @@
     <string name="action_clear_recents">Clear Recents</string>
     <string name="action_clear_short">Clear</string>
     <string name="action_save_manifest">Save &amp; Reload</string>
+    <string name="action_paste">Paste</string>
     <string name="action_reset_default">Reset Default</string>
     <string name="action_close">Close</string>
+    <string name="settings_tv_input_hint">Press OK to open TV keyboard, or press Down for Paste &amp; Save.</string>
 
     <!-- Status Messages -->
     <string name="status_loading_guide">Loading Stremio IPTV guide…</string>

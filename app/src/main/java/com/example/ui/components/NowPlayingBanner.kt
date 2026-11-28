@@ -36,9 +36,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -47,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import com.example.R
 import com.example.data.model.ChannelQuality
 import com.example.ui.theme.ChannelNumberTextStyle
@@ -88,6 +93,14 @@ fun NowPlayingBanner(
     val channel = state.currentChannel ?: return@AnimatedVisibility
     val pairedSibling = state.pairedSiblingChannel
     val trayShape = RoundedCornerShape(20.dp)
+    val guideFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(visible, channel.id, state.playbackStatus) {
+      if (visible && state.playbackStatus != PlaybackStatus.ERROR) {
+        delay(120)
+        runCatching { guideFocusRequester.requestFocus() }
+      }
+    }
 
     Box(
       modifier =
@@ -416,7 +429,10 @@ fun NowPlayingBanner(
               glassStyle = true,
               onClick = onOpenGuide,
               onFocusChangedCallback = onBannerInteraction,
-              modifier = Modifier.testTag("banner_guide_button"),
+              modifier =
+                Modifier
+                  .focusRequester(guideFocusRequester)
+                  .testTag("banner_guide_button"),
             )
 
             TvFocusButton(

@@ -100,6 +100,8 @@ fun VideoPlayerSurface(
           setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
           isFocusable = false
           isFocusableInTouchMode = false
+          isClickable = false
+          descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
           this.resizeMode = resizeMode
         }
       },

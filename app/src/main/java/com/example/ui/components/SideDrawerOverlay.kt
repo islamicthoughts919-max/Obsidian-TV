@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -10,7 +12,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -30,10 +30,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Keyboard
@@ -44,7 +47,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -60,12 +62,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import com.example.R
 import com.example.data.model.AspectRatioMode
 import com.example.data.model.ChannelQuality
@@ -113,12 +127,42 @@ fun SideDrawerOverlay(
   var proxyDraft by remember(state.streamProxy) { mutableStateOf(state.streamProxy) }
   LaunchedEffect(state.streamProxy) { proxyDraft = state.streamProxy }
 
+  val context = LocalContext.current
+  val focusManager = LocalFocusManager.current
+  val keyboardController = LocalSoftwareKeyboardController.current
+  val manifestFieldFocusRequester = remember { FocusRequester() }
+  val saveManifestFocusRequester = remember { FocusRequester() }
+  val sourcesTabFocusRequester = remember { FocusRequester() }
+  val firstSourceFocusRequester = remember { FocusRequester() }
+
   AnimatedVisibility(
     visible = isVisible,
     enter = fadeIn() + slideInHorizontally { it / 2 },
     exit = fadeOut() + slideOutHorizontally { it / 2 },
     modifier = modifier.fillMaxSize(),
   ) {
+    // Move Android TV D-Pad focus immediately into the drawer once composed
+    LaunchedEffect(state.overlayMode) {
+      delay(180)
+      when (state.overlayMode) {
+        TvOverlayMode.SETTINGS_DRAWER -> {
+          runCatching { manifestFieldFocusRequester.requestFocus() }
+        }
+        TvOverlayMode.SOURCES_DRAWER -> {
+          val focusedSource =
+            if (state.streamSources.isNotEmpty()) {
+              runCatching { firstSourceFocusRequester.requestFocus() }.isSuccess
+            } else {
+              false
+            }
+          if (!focusedSource) {
+            runCatching { sourcesTabFocusRequester.requestFocus() }
+          }
+        }
+        else -> Unit
+      }
+    }
+
     Box(
       modifier =
         Modifier
@@ -155,7 +199,10 @@ fun SideDrawerOverlay(
                 icon = Icons.Filled.Tune,
                 selected = isSourcesTab,
                 onClick = { onSwitchTab(TvOverlayMode.SOURCES_DRAWER) },
-                modifier = Modifier.testTag("drawer_tab_sources"),
+                modifier =
+                  Modifier
+                    .focusRequester(sourcesTabFocusRequester)
+                    .testTag("drawer_tab_sources"),
               )
               TvFocusButton(
                 label = stringResource(R.string.action_settings),
@@ -166,22 +213,14 @@ fun SideDrawerOverlay(
               )
             }
 
-            IconButton(
+            TvFocusIconButton(
+              icon = Icons.Filled.Close,
+              contentDescription = stringResource(R.string.cd_close_panel),
               onClick = onClose,
-              modifier =
-                Modifier
-                  .size(48.dp)
-                  .clip(RoundedCornerShape(10.dp))
-                  .background(ObsidianSurfaceElevated)
-                  .border(1.dp, ObsidianBorder, RoundedCornerShape(10.dp))
-                  .testTag("drawer_close_button"),
-            ) {
-              Icon(
-                imageVector = Icons.Filled.Close,
-                contentDescription = stringResource(R.string.cd_close_panel),
-                tint = ObsidianTextPrimary,
-              )
-            }
+              size = 48.dp,
+              filledBackground = true,
+              modifier = Modifier.testTag("drawer_close_button"),
+            )
           }
 
           HorizontalDivider(color = ObsidianBorder)
@@ -245,6 +284,9 @@ fun SideDrawerOverlay(
                       index = idx,
                       selected = idx == state.activeStreamIndex,
                       onClick = { onSelectStreamSource(idx) },
+                      modifier =
+                        if (idx == 0) Modifier.focusRequester(firstSourceFocusRequester)
+                        else Modifier,
                     )
                   }
                 }
@@ -279,8 +321,35 @@ fun SideDrawerOverlay(
               DrawerSectionTitle(stringResource(R.string.section_manifest_url))
               OutlinedTextField(
                 value = manifestDraft,
-                onValueChange = { manifestDraft = it },
-                modifier = Modifier.fillMaxWidth().testTag("settings_manifest_url_input"),
+                onValueChange = { manifestDraft = it.replace("\n", "").replace("\r", "") },
+                modifier =
+                  Modifier
+                    .fillMaxWidth()
+                    .focusRequester(manifestFieldFocusRequester)
+                    .onPreviewKeyEvent { keyEvent ->
+                      if (keyEvent.type == KeyEventType.KeyDown) {
+                        when (keyEvent.key) {
+                          Key.DirectionDown -> {
+                            focusManager.moveFocus(FocusDirection.Down)
+                            true
+                          }
+                          Key.DirectionUp -> {
+                            focusManager.moveFocus(FocusDirection.Up)
+                            true
+                          }
+                          Key.DirectionCenter,
+                          Key.Enter,
+                          Key.NumPadEnter -> {
+                            keyboardController?.show()
+                            false
+                          }
+                          else -> false
+                        }
+                      } else {
+                        false
+                      }
+                    }
+                    .testTag("settings_manifest_url_input"),
                 placeholder = {
                   Text(
                     text = stringResource(R.string.hint_manifest_url),
@@ -289,16 +358,49 @@ fun SideDrawerOverlay(
                   )
                 },
                 textStyle = MaterialTheme.typography.bodySmall.copy(color = ObsidianTextPrimary),
-                maxLines = 3,
+                singleLine = true,
                 shape = RoundedCornerShape(12.dp),
+                keyboardOptions =
+                  KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Done,
+                  ),
+                keyboardActions =
+                  KeyboardActions(
+                    onDone = {
+                      keyboardController?.hide()
+                      focusManager.moveFocus(FocusDirection.Down)
+                    },
+                  ),
                 colors =
                   OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = ObsidianIndigo,
+                    focusedBorderColor = ObsidianIndigoBright,
                     unfocusedBorderColor = ObsidianBorder,
-                    focusedContainerColor = ObsidianSurfaceElevated,
+                    focusedContainerColor = ObsidianIndigoFocusBg.copy(alpha = 0.45f),
                     unfocusedContainerColor = ObsidianBackground.copy(alpha = 0.7f),
                     cursorColor = ObsidianIndigoBright,
                   ),
+              )
+
+              Text(
+                text = stringResource(R.string.settings_tv_input_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = ObsidianTextMuted,
+              )
+
+              TvFocusButton(
+                label = stringResource(R.string.action_save_manifest),
+                icon = Icons.Filled.Save,
+                prominent = true,
+                onClick = {
+                  keyboardController?.hide()
+                  onSaveManifestUrl(manifestDraft)
+                },
+                modifier =
+                  Modifier
+                    .fillMaxWidth()
+                    .focusRequester(saveManifestFocusRequester)
+                    .testTag("settings_save_manifest_button"),
               )
 
               Row(
@@ -306,17 +408,30 @@ fun SideDrawerOverlay(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
               ) {
                 TvFocusButton(
-                  label = stringResource(R.string.action_save_manifest),
-                  icon = Icons.Filled.Save,
-                  prominent = true,
-                  onClick = { onSaveManifestUrl(manifestDraft) },
-                  modifier = Modifier.weight(1f).testTag("settings_save_manifest_button"),
+                  label = stringResource(R.string.action_paste),
+                  icon = Icons.Filled.ContentPaste,
+                  onClick = {
+                    val clipboard =
+                      context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    val pasted =
+                      clipboard
+                        ?.primaryClip
+                        ?.getItemAt(0)
+                        ?.coerceToText(context)
+                        ?.toString()
+                        ?.trim()
+                    if (!pasted.isNullOrBlank()) {
+                      manifestDraft = pasted
+                      runCatching { saveManifestFocusRequester.requestFocus() }
+                    }
+                  },
+                  modifier = Modifier.weight(1f).testTag("settings_paste_manifest_button"),
                 )
                 TvFocusButton(
                   label = stringResource(R.string.action_reset_default),
                   icon = Icons.Filled.Restore,
                   onClick = onResetManifestUrl,
-                  modifier = Modifier.testTag("settings_reset_manifest_button"),
+                  modifier = Modifier.weight(1f).testTag("settings_reset_manifest_button"),
                 )
               }
 
@@ -324,8 +439,34 @@ fun SideDrawerOverlay(
               DrawerSectionTitle(stringResource(R.string.section_stream_proxy))
               OutlinedTextField(
                 value = proxyDraft,
-                onValueChange = { proxyDraft = it },
-                modifier = Modifier.fillMaxWidth().testTag("settings_stream_proxy_input"),
+                onValueChange = { proxyDraft = it.replace("\n", "").replace("\r", "") },
+                modifier =
+                  Modifier
+                    .fillMaxWidth()
+                    .onPreviewKeyEvent { keyEvent ->
+                      if (keyEvent.type == KeyEventType.KeyDown) {
+                        when (keyEvent.key) {
+                          Key.DirectionDown -> {
+                            focusManager.moveFocus(FocusDirection.Down)
+                            true
+                          }
+                          Key.DirectionUp -> {
+                            focusManager.moveFocus(FocusDirection.Up)
+                            true
+                          }
+                          Key.DirectionCenter,
+                          Key.Enter,
+                          Key.NumPadEnter -> {
+                            keyboardController?.show()
+                            false
+                          }
+                          else -> false
+                        }
+                      } else {
+                        false
+                      }
+                    }
+                    .testTag("settings_stream_proxy_input"),
                 singleLine = true,
                 placeholder = {
                   Text(
@@ -336,11 +477,23 @@ fun SideDrawerOverlay(
                 },
                 textStyle = MaterialTheme.typography.bodySmall.copy(color = ObsidianTextPrimary),
                 shape = RoundedCornerShape(12.dp),
+                keyboardOptions =
+                  KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Done,
+                  ),
+                keyboardActions =
+                  KeyboardActions(
+                    onDone = {
+                      keyboardController?.hide()
+                      focusManager.moveFocus(FocusDirection.Down)
+                    },
+                  ),
                 colors =
                   OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = ObsidianIndigo,
+                    focusedBorderColor = ObsidianIndigoBright,
                     unfocusedBorderColor = ObsidianBorder,
-                    focusedContainerColor = ObsidianSurfaceElevated,
+                    focusedContainerColor = ObsidianIndigoFocusBg.copy(alpha = 0.45f),
                     unfocusedContainerColor = ObsidianBackground.copy(alpha = 0.7f),
                     cursorColor = ObsidianIndigoBright,
                   ),
@@ -352,7 +505,10 @@ fun SideDrawerOverlay(
                 TvFocusButton(
                   label = stringResource(R.string.action_save_proxy),
                   icon = Icons.Filled.Save,
-                  onClick = { onSaveStreamProxy(proxyDraft) },
+                  onClick = {
+                    keyboardController?.hide()
+                    onSaveStreamProxy(proxyDraft)
+                  },
                   modifier = Modifier.weight(1f).testTag("settings_save_proxy_button"),
                 )
                 TvFocusButton(
@@ -467,6 +623,7 @@ private fun StreamSourceRow(
   index: Int,
   selected: Boolean,
   onClick: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
   val isFocused by interactionSource.collectIsFocusedAsState()
@@ -493,7 +650,7 @@ private fun StreamSourceRow(
 
   Row(
     modifier =
-      Modifier
+      modifier
         .fillMaxWidth()
         .defaultMinSize(minHeight = 52.dp)
         .clip(RoundedCornerShape(12.dp))
@@ -504,7 +661,6 @@ private fun StreamSourceRow(
           indication = ripple(color = ObsidianIndigoBright),
           onClick = onClick,
         )
-        .focusable(interactionSource = interactionSource)
         .padding(horizontal = 12.dp, vertical = 10.dp)
         .testTag("stream_source_item_$index"),
     verticalAlignment = Alignment.CenterVertically,

@@ -10,7 +10,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -63,11 +62,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -76,6 +82,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import com.example.R
 import com.example.data.model.BouquetId
 import com.example.data.model.BouquetItem
@@ -125,9 +132,11 @@ fun EpgGuideOverlay(
   ) {
     val channelListState = rememberLazyListState()
     val firstChannelFocusRequester = remember { FocusRequester() }
+    val firstBouquetFocusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    // Scroll to the active channel when the EPG Guide opens
+    // Scroll to the active channel and move Android TV D-Pad focus when the EPG Guide opens
     LaunchedEffect(visible, state.selectedBouquet, state.qualityFilter, state.selectedLanguage) {
       if (visible) {
         val activeIdx =
@@ -135,7 +144,16 @@ fun EpgGuideOverlay(
         if (activeIdx > 0) {
           channelListState.scrollToItem((activeIdx - 2).coerceAtLeast(0))
         }
-        runCatching { firstChannelFocusRequester.requestFocus() }
+        delay(140)
+        val focusedChannel =
+          if (state.filteredChannels.isNotEmpty()) {
+            runCatching { firstChannelFocusRequester.requestFocus() }.isSuccess
+          } else {
+            false
+          }
+        if (!focusedChannel) {
+          runCatching { firstBouquetFocusRequester.requestFocus() }
+        }
       }
     }
 
@@ -204,28 +222,24 @@ fun EpgGuideOverlay(
                 )
               }
               Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                IconButton(
+                TvFocusIconButton(
+                  icon = Icons.Filled.Refresh,
+                  contentDescription = stringResource(R.string.action_refresh_guide),
                   onClick = onRefreshGuide,
-                  modifier = Modifier.size(40.dp).testTag("guide_refresh_button"),
-                ) {
-                  Icon(
-                    imageVector = Icons.Filled.Refresh,
-                    contentDescription = stringResource(R.string.action_refresh_guide),
-                    tint = ObsidianTextSecondary,
-                    modifier = Modifier.size(19.dp),
-                  )
-                }
-                IconButton(
+                  tint = ObsidianTextSecondary,
+                  size = 40.dp,
+                  iconSize = 19.dp,
+                  modifier = Modifier.testTag("guide_refresh_button"),
+                )
+                TvFocusIconButton(
+                  icon = Icons.Filled.Settings,
+                  contentDescription = stringResource(R.string.cd_settings),
                   onClick = onOpenSettings,
-                  modifier = Modifier.size(40.dp).testTag("guide_settings_button"),
-                ) {
-                  Icon(
-                    imageVector = Icons.Filled.Settings,
-                    contentDescription = stringResource(R.string.cd_settings),
-                    tint = ObsidianTextSecondary,
-                    modifier = Modifier.size(19.dp),
-                  )
-                }
+                  tint = ObsidianTextSecondary,
+                  size = 40.dp,
+                  iconSize = 19.dp,
+                  modifier = Modifier.testTag("guide_settings_button"),
+                )
               }
             }
 
@@ -253,6 +267,12 @@ fun EpgGuideOverlay(
                   icon = icon,
                   selected = state.selectedBouquet == item.id,
                   onClick = { onSelectBouquet(item.id) },
+                  modifier =
+                    if (item.id == BouquetId.AllChannels) {
+                      Modifier.focusRequester(firstBouquetFocusRequester)
+                    } else {
+                      Modifier
+                    },
                 )
               }
 
@@ -305,7 +325,49 @@ fun EpgGuideOverlay(
               OutlinedTextField(
                 value = state.searchQuery,
                 onValueChange = onSearchQueryChanged,
-                modifier = Modifier.weight(1f).testTag("guide_search_input"),
+                modifier =
+                  Modifier
+                    .weight(1f)
+                    .onPreviewKeyEvent { keyEvent ->
+                      if (keyEvent.type == KeyEventType.KeyDown) {
+                        when (keyEvent.key) {
+                          Key.DirectionDown -> {
+                            focusManager.moveFocus(FocusDirection.Down)
+                            true
+                          }
+                          Key.DirectionUp -> {
+                            focusManager.moveFocus(FocusDirection.Up)
+                            true
+                          }
+                          Key.DirectionLeft -> {
+                            if (state.searchQuery.isEmpty()) {
+                              focusManager.moveFocus(FocusDirection.Left)
+                              true
+                            } else {
+                              false
+                            }
+                          }
+                          Key.DirectionRight -> {
+                            if (state.searchQuery.isEmpty()) {
+                              focusManager.moveFocus(FocusDirection.Right)
+                              true
+                            } else {
+                              false
+                            }
+                          }
+                          Key.DirectionCenter,
+                          Key.Enter,
+                          Key.NumPadEnter -> {
+                            keyboardController?.show()
+                            false
+                          }
+                          else -> false
+                        }
+                      } else {
+                        false
+                      }
+                    }
+                    .testTag("guide_search_input"),
                 singleLine = true,
                 placeholder = {
                   Text(
@@ -340,14 +402,20 @@ fun EpgGuideOverlay(
                 shape = RoundedCornerShape(12.dp),
                 colors =
                   OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = ObsidianIndigo,
+                    focusedBorderColor = ObsidianIndigoBright,
                     unfocusedBorderColor = ObsidianBorder,
-                    focusedContainerColor = ObsidianSurfaceElevated,
+                    focusedContainerColor = ObsidianIndigoFocusBg.copy(alpha = 0.45f),
                     unfocusedContainerColor = ObsidianBackground.copy(alpha = 0.65f),
                     cursorColor = ObsidianIndigoBright,
                   ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
+                keyboardActions =
+                  KeyboardActions(
+                    onSearch = {
+                      keyboardController?.hide()
+                      focusManager.moveFocus(FocusDirection.Down)
+                    },
+                  ),
               )
 
               // Quality Filter: HD First [default], HD Only, SD Only
@@ -362,22 +430,14 @@ fun EpgGuideOverlay(
                 }
               }
 
-              IconButton(
+              TvFocusIconButton(
+                icon = Icons.Filled.Close,
+                contentDescription = stringResource(R.string.cd_close_panel),
                 onClick = onCloseGuide,
-                modifier =
-                  Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(ObsidianSurfaceElevated)
-                    .border(1.dp, ObsidianBorder, RoundedCornerShape(10.dp))
-                    .testTag("guide_close_button"),
-              ) {
-                Icon(
-                  imageVector = Icons.Filled.Close,
-                  contentDescription = stringResource(R.string.cd_close_panel),
-                  tint = ObsidianTextPrimary,
-                )
-              }
+                size = 48.dp,
+                filledBackground = true,
+                modifier = Modifier.testTag("guide_close_button"),
+              )
             }
 
             // Horizontal Language Filter Bar with live counts across the 14 languages
@@ -471,9 +531,11 @@ fun EpgGuideOverlay(
                 ) { channel ->
                   val isCurrent = state.currentChannel?.id == channel.id
                   val isFavorite = state.favoriteChannelIds.contains(channel.id)
+                  val activeInFiltered =
+                    state.filteredChannels.any { it.id == state.currentChannel?.id }
                   val isFirstOrActive =
                     isCurrent ||
-                      (state.currentChannel == null &&
+                      (!activeInFiltered &&
                         state.filteredChannels.firstOrNull()?.id == channel.id)
 
                   ChannelEpgRow(
@@ -505,6 +567,7 @@ private fun BouquetRailRow(
   icon: ImageVector?,
   selected: Boolean,
   onClick: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
   val isFocused by interactionSource.collectIsFocusedAsState()
@@ -531,7 +594,7 @@ private fun BouquetRailRow(
 
   Row(
     modifier =
-      Modifier
+      modifier
         .fillMaxWidth()
         .defaultMinSize(minHeight = 44.dp)
         .clip(RoundedCornerShape(10.dp))
@@ -542,7 +605,6 @@ private fun BouquetRailRow(
           indication = ripple(color = ObsidianIndigoBright),
           onClick = onClick,
         )
-        .focusable(interactionSource = interactionSource)
         .padding(horizontal = 10.dp, vertical = 9.dp)
         .testTag("bouquet_item_${item.id.key}"),
     verticalAlignment = Alignment.CenterVertically,
@@ -636,7 +698,6 @@ private fun ChannelEpgRow(
           indication = ripple(color = ObsidianIndigoBright),
           onClick = onClick,
         )
-        .focusable(interactionSource = interactionSource)
         .padding(horizontal = 12.dp, vertical = 9.dp)
         .testTag("channel_row_${channel.channelNumber}"),
     verticalAlignment = Alignment.CenterVertically,
@@ -730,16 +791,14 @@ private fun ChannelEpgRow(
       }
     }
 
-    IconButton(
+    TvFocusIconButton(
+      icon = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+      contentDescription = stringResource(R.string.cd_favorite_icon),
       onClick = onToggleFavorite,
-      modifier = Modifier.size(48.dp).testTag("favorite_toggle_${channel.channelNumber}"),
-    ) {
-      Icon(
-        imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
-        contentDescription = stringResource(R.string.cd_favorite_icon),
-        tint = if (isFavorite) ObsidianFavoriteGold else ObsidianBorderBright,
-        modifier = Modifier.size(20.dp),
-      )
-    }
+      tint = if (isFavorite) ObsidianFavoriteGold else ObsidianBorderBright,
+      size = 48.dp,
+      iconSize = 20.dp,
+      modifier = Modifier.testTag("favorite_toggle_${channel.channelNumber}"),
+    )
   }
 }
