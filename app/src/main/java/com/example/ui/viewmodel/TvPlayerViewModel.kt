@@ -636,6 +636,12 @@ class TvPlayerViewModel(application: Application) : AndroidViewModel(application
       return true
     }
 
+    if (state.isBannerVisible && state.playbackStatus != PlaybackStatus.ERROR) {
+      bannerHideJob?.cancel()
+      _uiState.update { it.copy(isBannerVisible = false) }
+      return true
+    }
+
     if (state.exitConfirmPromptVisible) {
       exitPromptJob?.cancel()
       return false

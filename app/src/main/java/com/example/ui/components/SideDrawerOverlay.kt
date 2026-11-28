@@ -593,11 +593,11 @@ fun SideDrawerOverlay(
                   modifier = Modifier.fillMaxWidth().padding(14.dp),
                   verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                  ShortcutHintRow("D-Pad", "Navigate & focus panels")
-                  ShortcutHintRow("OK / Enter", "Open Guide or tune channel")
-                  ShortcutHintRow("CH +/-", "Instant channel zap (or PgUp/PgDn)")
+                  ShortcutHintRow("Up / Down", "Next / Prev channel (or CH+/-)")
+                  ShortcutHintRow("Left / Right", "Open & browse bottom tray")
+                  ShortcutHintRow("OK / Enter", "Open Guide or select item")
                   ShortcutHintRow("0 – 9", "Direct channel number dial")
-                  ShortcutHintRow("Back", "Close panel or exit app")
+                  ShortcutHintRow("Back", "Hide tray, close panel, or exit")
                 }
               }
             }
